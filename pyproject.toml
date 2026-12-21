@@ -1,2 +1,2 @@
 [tool.vercel]
-entrypoint="lifelink.app:app2"
+entrypoint="lifelink.app2:app"
