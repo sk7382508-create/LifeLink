@@ -1,2 +1,8 @@
+[project]
+name = "lifelink"
+version = "1.0.0"
+description = "LifeLink application"
+requires-python = ">=3.10"
+
 [tool.vercel]
-entrypoint="lifelink.app2:app"
+entrypoint = "lifelink.app2:app"
