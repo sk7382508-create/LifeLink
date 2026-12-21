@@ -3,6 +3,10 @@ name = "lifelink"
 version = "1.0.0"
 description = "LifeLink application"
 requires-python = ">=3.10"
+dependencies = [
+    "flask",
+    "gunicorn"
+]
 
 [tool.vercel]
 entrypoint = "lifelink.app2:app"
