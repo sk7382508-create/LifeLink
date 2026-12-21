@@ -1,0 +1,44 @@
+{% for m in messages %}
+<div class="bubble {{ 'bubble-self' if current_user and m.sender_id == current_user['id'] else '' }}">
+  {% if not current_user or m.sender_id != current_user['id'] %}
+    <div class="bubble-sender">
+      {{ m.sender_name }}
+      {% if m.sender_role == 'org' %}<span class="demo-tag" style="margin-left:4px;">Org</span>{% endif %}
+    </div>
+  {% endif %}
+  {% if m.body %}
+    <div style="font-size: var(--fs-14);">{{ m.body }}</div>
+  {% endif %}
+  {% if m.shared_announcement_id and m.ann_bg %}
+    <div class="shared-need-card">
+      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
+        <span class="chip blood-chip" style="padding:2px 10px; font-size:0.8rem;">{{ m.ann_bg }}</span>
+        <span class="chip urgency-{{ m.ann_urgency | lower }}" style="padding:2px 9px; font-size:0.78rem;">{{ m.ann_urgency }}</span>
+        <strong>{{ m.ann_units }} unit{{ 's' if m.ann_units != 1 else '' }}</strong>
+      </div>
+      <div><strong>{{ m.ann_place }}</strong>{% if m.ann_area %} · {{ m.ann_area }}{% endif %}</div>
+      <div class="muted" style="font-size:0.8rem;">Posted by {{ m.ann_org_name }}</div>
+      {% if current_user and current_user['role'] == 'donor' and m.ann_status == 'Open' %}
+        <div style="margin-top:8px; padding-top:8px; border-top:1px solid var(--line); display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          {% if donor_compat and m.ann_bg in donor_compat %}
+            {% if donor_status and donor_status.active %}
+            <form method="post" action="{{ url_for('offer_to_donate', ann_id=m.shared_announcement_id) }}" style="margin:0;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-primary btn-sm">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-heart"/></svg>
+                I can donate
+              </button>
+            </form>
+            {% elif donor_status %}
+            <span class="muted" style="font-size:0.8rem;">{{ donor_status.short_tag }}</span>
+            {% endif %}
+          {% elif donor_blood_group %}
+            <span class="muted" style="font-size:0.8rem;">Your group ({{ donor_blood_group }}) cannot donate to {{ m.ann_bg }}</span>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+  {% endif %}
+  <div class="bubble-time">{{ m.time_label }}</div>
+</div>
+{% endfor %}

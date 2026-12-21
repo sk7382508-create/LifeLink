@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Community · {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<div style="display:flex; align-items:flex-end; justify-content:space-between; gap:var(--sp-2); margin-bottom: var(--sp-4); flex-wrap:wrap;">
+  <div>
+    <h1 style="margin:0;">Community</h1>
+    <p class="muted small" style="margin:2px 0 0;">Chat in your city room or message people directly. Shared blood needs stay readable inside the chat.</p>
+  </div>
+  <span class="live-indicator"><span class="live-dot"></span> Polling every 4s</span>
+</div>
+
+<div class="chat-layout">
+  <!-- Rooms & contacts sidebar -->
+  <aside class="chat-sidebar">
+    <div class="muted small" style="font-weight:700; padding: 0 var(--sp-2) var(--sp-1);">Rooms</div>
+    <a class="room-item {{ 'active' if active_room == city_room else '' }}"
+       href="{{ url_for('community', room=city_room) }}">
+      <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-chat"/></svg>
+      <span>{{ current_user['city'] }} Room</span>
+    </a>
+
+    <div class="muted small" style="font-weight:700; padding: var(--sp-3) var(--sp-2) var(--sp-1); border-top: 1px solid var(--line); margin-top: var(--sp-2);">Direct chats</div>
+    {% if contacts %}
+      {% for c in contacts %}
+      <a class="room-item {{ 'active' if active_room == c.room else '' }}"
+         href="{{ url_for('community', room=c.room) }}">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-{{ 'building' if c.role == 'org' else 'user' }}"/></svg>
+        <div style="min-width:0;">
+          <div style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ c.name }}</div>
+          <div class="muted" style="font-size:0.76rem;">{{ c.area }}{% if c.role == 'org' %} · Org{% endif %}</div>
+        </div>
+      </a>
+      {% endfor %}
+    {% else %}
+      <p class="muted small" style="padding: 4px var(--sp-2);">No direct chats yet. Add someone by name or phone below.</p>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('add_contact') }}" style="margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--line);">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="add-contact-q" class="small" style="font-weight:600; display:block; margin-bottom:6px;">Add friend / organization</label>
+      <div style="display:flex; gap:6px;">
+        <input id="add-contact-q" name="query" type="text" placeholder="Name or phone" required style="min-height:40px; font-size:0.9rem;">
+        <button type="submit" class="btn btn-secondary btn-icon" style="min-height:40px; min-width:40px;" aria-label="Start chat">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-plus"/></svg>
+        </button>
+      </div>
+    </form>
+  </aside>
+
+  <!-- Chat panel -->
+  <section class="chat-panel" aria-label="Chat window">
+    <div class="chat-header">
+      <div>
+        <strong style="font-size: var(--fs-16);">{{ active_title }}</strong>
+        {% if dm_partner %}
+          <div class="muted" style="font-size:0.8rem;">{{ dm_partner['area'] }}, {{ dm_partner['city'] }}{% if dm_partner['role'] == 'org' %} · Organization{% endif %}</div>
+        {% else %}
+          <div class="muted" style="font-size:0.8rem;">Open to donors and organizations in {{ current_user['city'] }}</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="chat-messages" id="chat-messages"
+         data-room="{{ active_room }}"
+         data-last-id="{{ messages[-1]['id'] if messages else 0 }}">
+      {% if messages %}
+        {% include "_partials/messages.html" %}
+      {% else %}
+        <div class="empty-state" data-empty-chat>
+          <p style="margin:0;">No messages here yet. Start the conversation below.</p>
+        </div>
+      {% endif %}
+    </div>
+
+    <form id="chat-form" method="post" action="{{ url_for('send_message') }}" class="chat-composer" style="flex-direction:column; align-items:stretch;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="room" value="{{ active_room }}">
+
+      {% if shareable %}
+      <select name="shared_announcement_id" aria-label="Attach a blood need (optional)" style="min-height:38px; font-size:0.88rem; margin-bottom:2px;">
+        <option value="">Attach an open blood need (optional)</option>
+        {% for a in shareable %}
+          <option value="{{ a['id'] }}">{{ a['blood_group'] }} · {{ a['urgency'] }} · {{ a['units'] }}u — {{ a['place'] }}</option>
+        {% endfor %}
+      </select>
+      {% endif %}
+
+      <div style="display:flex; gap:var(--sp-2);">
+        <input type="text" name="body" placeholder="Write a message..." autocomplete="off">
+        <button type="submit" class="btn btn-primary" aria-label="Send message">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-send"/></svg>
+          Send
+        </button>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/community.js') }}" defer></script>
+{% endblock %}

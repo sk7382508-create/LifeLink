@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}Home · {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<div class="two-col two-col-donor">
+  <!-- Left column: Requests for you + Blood needs feed -->
+  <div>
+    {% if celebrations.birthday_today %}
+    <div class="celebration-banner" role="status">
+      <svg class="icon icon-lg" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-cake"/></svg>
+      <div>
+        <strong>Happy birthday, {{ current_user['name'].split()[0] }}.</strong>
+        <p class="small" style="margin:2px 0 0;">Thank you for being part of {{ APP_NAME }} and keeping your details ready for neighbours who need care. Wishing you a healthy year ahead.</p>
+      </div>
+    </div>
+    {% endif %}
+
+    {% for ann in celebrations.anniversaries %}
+    <div class="celebration-banner" role="status">
+      <svg class="icon icon-lg" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-heart"/></svg>
+      <div>
+        <strong>Donation anniversary: {{ ann.years }} year{{ 's' if ann.years != 1 else '' }} today.</strong>
+        <p class="small" style="margin:2px 0 0;">On {{ format_short_date(ann.date) }}, you completed a verified donation through {{ APP_NAME }}. Thank you for showing up when timing mattered.</p>
+      </div>
+    </div>
+    {% endfor %}
+
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom: var(--sp-3); flex-wrap:wrap; gap:var(--sp-2);">
+      <div>
+        <h1 style="margin:0;">Ready to donate today?</h1>
+        <p class="muted small" style="margin:2px 0 0;">Ordered for your <strong>{{ profile['blood_group'] }}</strong> blood group—exact matches first.</p>
+      </div>
+      <span class="live-indicator"><span class="live-dot"></span> Live updates</span>
+    </div>
+
+    <div id="donor-requests-live">
+      {% include "_partials/donor_requests.html" %}
+    </div>
+
+    <div id="donor-feed-live">
+      {% include "_partials/feed_cards.html" %}
+    </div>
+  </div>
+
+  <!-- Right column: Profile panel (stacks FIRST on mobile via CSS order) -->
+  <aside class="donor-profile-col">
+    <div class="card">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:var(--sp-2); margin-bottom: var(--sp-3);">
+        <div>
+          <h2 style="font-size: var(--fs-20); margin:0;">{{ current_user['name'] }}</h2>
+          <span class="muted small">{{ current_user['area'] }}, {{ current_user['city'] }}</span>
+        </div>
+        <span class="chip blood-chip" style="font-size: var(--fs-16);">{{ profile['blood_group'] }}</span>
+      </div>
+
+      <div style="margin-bottom: var(--sp-3);">
+        <span id="profile-status-tag" class="chip {{ 'status-tag-active' if status.active else ('status-tag-pending' if status.code == 'pending_match' else 'status-tag-inactive') }}">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-{{ 'check-circle' if status.active else 'pause' }}"/></svg>
+          {{ status.short_tag }}
+        </span>
+        <p id="profile-status-reason" class="small muted" style="margin: 8px 0 0;">{{ status.reason }}</p>
+      </div>
+
+      <dl class="profile-kv">
+        <dt>Ready again</dt>
+        <dd id="profile-status-ready">{{ status.ready_again_display }}</dd>
+        <dt>Last donation</dt>
+        <dd>{{ format_short_date(profile['last_donation']) if profile['last_donation'] else 'Never donated' }}</dd>
+        <dt>Verified count</dt>
+        <dd>{{ profile['donations_count'] }}</dd>
+        <dt>Phone</dt>
+        <dd>{{ current_user['phone'] }}</dd>
+      </dl>
+
+      <details style="margin-top: var(--sp-4); border-top: 1px solid var(--line); padding-top: var(--sp-3);">
+        <summary style="cursor:pointer; font-weight:600; font-size: var(--fs-14); color: var(--crimson-deep); min-height:36px; display:flex; align-items:center;">
+          Update readiness &amp; health details
+        </summary>
+        <form method="post" action="{{ url_for('update_donor_profile') }}" style="margin-top: var(--sp-3);">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="switch-row">
+            <label for="feels_well" class="small" style="font-weight:600; margin:0; cursor:pointer;">I feel well today</label>
+            <input id="feels_well" name="feels_well" type="checkbox" value="1" {{ 'checked' if profile['feels_well'] else '' }}>
+          </div>
+          <div class="switch-row" style="margin-bottom: var(--sp-3);">
+            <label for="is_visible" class="small" style="font-weight:600; margin:0; cursor:pointer;">Show me in organization searches</label>
+            <input id="is_visible" name="is_visible" type="checkbox" value="1" {{ 'checked' if profile['is_visible'] else '' }}>
+          </div>
+
+          <div class="field">
+            <label for="profile-last-donation">Last donation date</label>
+            <input id="profile-last-donation" name="last_donation" type="date" max="{{ today_str }}" value="{{ profile['last_donation'] or '' }}">
+            <label class="check-option" style="margin-top: var(--sp-2);">
+              <input id="profile-never-donated" name="never_donated" type="checkbox" value="1" {{ 'checked' if not profile['last_donation'] else '' }}>
+              <span>I have never donated</span>
+            </label>
+          </div>
+
+          <div class="field">
+            <label>Medical conditions</label>
+            <div class="check-grid" style="grid-template-columns:1fr;">
+              {% for key, rule in CONDITION_RULES.items() %}
+              <label class="check-option">
+                <input type="checkbox" name="conditions" value="{{ key }}" {{ 'checked' if key in conditions else '' }}>
+                <span>{{ rule['label'] }}</span>
+              </label>
+              {% endfor %}
+            </div>
+            <input type="text" name="other_condition" value="{{ profile['other_condition'] or '' }}"
+                   placeholder="Other note (optional)" style="margin-top: var(--sp-2);">
+          </div>
+
+          <div class="field">
+            <label for="profile-dob">Date of birth <span class="muted" style="font-weight:400;">(private)</span></label>
+            <input id="profile-dob" name="dob" type="date" value="{{ profile['dob'] or '' }}">
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block btn-sm">Save &amp; recalculate status</button>
+        </form>
+      </details>
+    </div>
+
+    {% if past_reqs %}
+    <div class="card card-compact">
+      <h3 style="font-size: var(--fs-16); margin-bottom: var(--sp-2);">Recent request history</h3>
+      {% for pr in past_reqs[:4] %}
+        <div style="display:flex; justify-content:space-between; gap:var(--sp-2); padding:8px 0; border-bottom:1px solid var(--line); font-size: var(--fs-14);">
+          <div>
+            <strong>{{ pr.org_name }}</strong>
+            <div class="muted" style="font-size:0.8rem;">{{ pr.created_ago }}</div>
+          </div>
+          <span class="chip {{ 'status-tag-active' if pr.status == 'Donated' else 'status-tag-inactive' }}" style="align-self:center; font-size:0.78rem;">{{ pr.status }}</span>
+        </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </aside>
+</div>
+
+<!-- Share-to-community modal -->
+<div class="modal-backdrop" id="share-modal" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+  <div class="modal-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: var(--sp-3);">
+      <h3 id="share-modal-title" style="margin:0;">Share to community</h3>
+      <button type="button" class="btn btn-ghost btn-icon" data-close-modal aria-label="Close">
+        <svg class="icon" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-x"/></svg>
+      </button>
+    </div>
+    <p id="share-ann-label" class="chip blood-chip-soft" style="margin-bottom: var(--sp-3);"></p>
+    <form method="post" action="{{ url_for('send_message') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="room" value="{{ city_room }}">
+      <input type="hidden" name="shared_announcement_id" id="share-ann-id" value="">
+      <div class="field">
+        <label for="share-body">Add a short note (optional)</label>
+        <input id="share-body" name="body" type="text" placeholder="e.g. Sharing in case anyone nearby is Active.">
+      </div>
+      <div style="display:flex; gap:var(--sp-2); justify-content:flex-end;">
+        <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+        <button type="submit" class="btn btn-primary">Share in {{ current_user['city'] }} room</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/donor_home.js') }}" defer></script>
+{% endblock %}

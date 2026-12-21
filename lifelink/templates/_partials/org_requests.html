@@ -1,0 +1,71 @@
+{% if org_requests %}
+  {% for req in org_requests %}
+  <article class="item-card">
+    <div class="item-head">
+      <div class="item-chips">
+        <span class="chip {{ 'blood-chip' if req.status in ('Matched', 'Donated') else 'blood-chip-soft' }}">{{ req.donor_blood_group }}</span>
+        <span class="chip {{ 'status-tag-active' if req.status in ('Matched', 'Donated') else ('status-tag-pending' if req.status in ('Sent', 'Answering') else 'status-tag-inactive') }}">
+          {{ req.status }}
+        </span>
+        {% if (req.note or '').startswith('Donor offered') %}
+          <span class="chip gold-tag">Donor offered</span>
+        {% endif %}
+      </div>
+      <span class="muted small">{{ req.created_ago }}</span>
+    </div>
+
+    <div class="item-title">{{ req.display_name }}</div>
+    <div class="muted small">{{ req.status_note }}</div>
+    {% if req.status in ('Matched', 'Donated') and req.note %}
+      <div class="small" style="margin-top:4px; font-style:italic;">"{{ req.note }}"</div>
+    {% endif %}
+
+    <div class="item-meta">
+      <span>
+        <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-map-pin"/></svg>
+        {{ req.donor_area }}, {{ req.donor_city }}
+      </span>
+      {% if req.visible_phone %}
+      <span>
+        <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-phone"/></svg>
+        <strong>{{ req.visible_phone }}</strong>
+      </span>
+      {% endif %}
+    </div>
+
+    <div class="verify-steps" style="margin-top: var(--sp-2);">
+      <span class="verify-step done">
+        <span class="verify-dot">1</span> Active check
+      </span>
+      <span aria-hidden="true">›</span>
+      <span class="verify-step {{ 'done' if req.status in ('Matched', 'Donated') else ('current' if req.status in ('Sent', 'Answering') else '') }}">
+        <span class="verify-dot">2</span> Donor confirmation
+      </span>
+    </div>
+
+    {% if req.status == 'Matched' %}
+    <div class="item-actions">
+      <form method="post" action="{{ url_for('mark_as_donated', req_id=req.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-primary btn-sm">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-check-circle"/></svg>
+          Mark as donated
+        </button>
+      </form>
+      <a class="btn btn-secondary btn-sm" href="{{ url_for('open_dm', other_user_id=req.donor_id) }}">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-chat"/></svg>
+        Message in app
+      </a>
+      <form method="post" action="{{ url_for('cancel_match', req_id=req.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-danger-outline btn-sm">Cancel match</button>
+      </form>
+    </div>
+    {% endif %}
+  </article>
+  {% endfor %}
+{% else %}
+  <div class="empty-state">
+    <p style="margin:0;">Requests you send to donors will appear here with live status updates.</p>
+  </div>
+{% endif %}

@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% block title %}Rewards · {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: var(--sp-5);">
+  <h1>Recognition &amp; Rewards</h1>
+  <p class="muted" style="margin:0;">Appreciation for regular, medically eligible donors—never money. A donation counts only when an organization marks it <strong>Donated</strong>.</p>
+</div>
+
+<!-- 1. Green Legacy -->
+<section class="card" aria-labelledby="green-legacy-heading">
+  <div class="section-head" style="margin-top:0;">
+    <h2 id="green-legacy-heading" style="display:inline-flex; align-items:center; gap:8px;">
+      <svg class="icon" style="color: var(--active);" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-tree"/></svg>
+      Green Legacy
+    </h2>
+    <span class="demo-tag">Demo certificates</span>
+  </div>
+  <p class="small muted">For every verified donation, a tree is pledged in the donor's honour. Real plantation partnerships are future scope; in this demo, species and sites come from a sample list.</p>
+
+  {% if current_user['role'] == 'donor' %}
+    {% if tree_certs %}
+    <div class="cert-list">
+      {% for cert in tree_certs %}
+      <article class="item-card card-active-tint" style="box-shadow:none;">
+        <div class="item-head">
+          <span class="demo-tag">Demo certificate</span>
+          <span class="muted small">{{ format_short_date(cert.data.donation_date) }}</span>
+        </div>
+        <div class="item-title">{{ cert.data.species }}</div>
+        <div class="muted small">{{ cert.data.location }}</div>
+        <div class="item-actions" style="border-top-color: rgba(46, 125, 50, 0.18);">
+          <a class="btn btn-secondary btn-sm" href="{{ url_for('view_certificate', cert_id=cert.id) }}">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-file"/></svg>
+            View / print certificate
+          </a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <p style="margin:0;">Your first Green Legacy demo certificate will appear here after your first verified donation.</p>
+    </div>
+    {% endif %}
+  {% else %}
+    <div class="empty-state">
+      <p style="margin:0;">Green Legacy demo tree certificates are issued automatically to donors when your organization marks a matched donation as <strong>Donated</strong>.</p>
+    </div>
+  {% endif %}
+</section>
+
+<!-- 2. Donor Milestones -->
+<section class="card" aria-labelledby="milestones-heading">
+  <div class="section-head" style="margin-top:0;">
+    <h2 id="milestones-heading" style="display:inline-flex; align-items:center; gap:8px;">
+      <svg class="icon" style="color: var(--gold);" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-award"/></svg>
+      Donor milestones
+    </h2>
+    {% if current_user['role'] == 'donor' %}
+      <span class="chip gold-tag">{{ milestone_info.current.level if milestone_info.current else 'Getting started' }} · {{ milestone_info.verified_count }} verified</span>
+    {% endif %}
+  </div>
+
+  {% if current_user['role'] == 'donor' %}
+    {% if milestone_info.next %}
+      <div style="display:flex; justify-content:space-between; font-size: var(--fs-14); margin-bottom:4px;">
+        <span>Progress to <strong>{{ milestone_info.next.level }}</strong> ({{ milestone_info.next.threshold }} verified donations)</span>
+        <span class="muted">{{ milestone_info.remaining }} more to go</span>
+      </div>
+      <div class="progress-track" role="progressbar" aria-valuenow="{{ milestone_info.progress_pct }}" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-fill" style="width: {{ milestone_info.progress_pct }}%;"></div>
+      </div>
+    {% else %}
+      <p class="small"><strong>Legend reached.</strong> Thank you for years of steady care.</p>
+    {% endif %}
+  {% endif %}
+
+  <div class="milestone-grid">
+    {% for m in milestone_info.ladder %}
+    <div class="milestone-badge-card {{ 'unlocked' if m.unlocked else '' }}">
+      <!-- Gold SVG medal badge -->
+      <svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true" style="margin: 0 auto var(--sp-2); display:block;">
+        <circle cx="24" cy="20" r="13" fill="{{ '#F7F1E3' if m.unlocked else '#F2EFF0' }}" stroke="{{ '#B79455' if m.unlocked else '#C9C0C4' }}" stroke-width="2.5"/>
+        <path d="M17 30l-3 14 10-5 10 5-3-14" stroke="{{ '#B79455' if m.unlocked else '#C9C0C4' }}" stroke-width="2.5" stroke-linejoin="round" fill="none"/>
+        <path d="M24 12.5c0 0-5 6.2-5 9.2a5 5 0 0 0 10 0c0-3-5-9.2-5-9.2z" fill="{{ '#B79455' if m.unlocked else '#C9C0C4' }}"/>
+      </svg>
+      <div style="font-weight:700; font-size: var(--fs-16);">{{ m.level }}</div>
+      <div class="muted small">{{ m.threshold }} donation{{ 's' if m.threshold != 1 else '' }}</div>
+      {% if current_user['role'] == 'donor' %}
+        <div class="small" style="margin-top:4px; color: {{ 'var(--active)' if m.unlocked else 'var(--muted)' }}; font-weight:600;">
+          {{ 'Earned' if m.unlocked else 'Locked' }}
+        </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  {% if milestone_certs %}
+    <h3 style="font-size: var(--fs-16); margin-top: var(--sp-4);">Your appreciation certificates</h3>
+    <div class="cert-list">
+      {% for cert in milestone_certs %}
+      <article class="item-card card-gold-tint" style="box-shadow:none;">
+        <div class="item-head">
+          <span class="chip gold-tag">{{ cert.data.level }}</span>
+          <span class="muted small">{{ format_short_date(cert.issued_at) }}</span>
+        </div>
+        <div class="item-title">{{ cert.title }}</div>
+        <div class="muted small">{{ cert.data.donation_count }} verified donation{{ 's' if cert.data.donation_count != 1 else '' }}</div>
+        <div class="item-actions" style="border-top-color: rgba(183, 148, 85, 0.3);">
+          <a class="btn btn-secondary btn-sm" href="{{ url_for('view_certificate', cert_id=cert.id) }}">View / print certificate</a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  {% endif %}
+</section>
+
+<!-- 3. Impact Stories -->
+<section class="card" aria-labelledby="impact-heading">
+  <h2 id="impact-heading" style="display:inline-flex; align-items:center; gap:8px;">
+    <svg class="icon" style="color: var(--crimson);" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-heart"/></svg>
+    Impact stories
+  </h2>
+
+  {% if impact_msg %}
+    <div class="card card-tinted" style="box-shadow:none; margin-bottom: var(--sp-4);">
+      <div class="small muted" style="font-weight:700; margin-bottom:4px;">Personal note for you</div>
+      <p style="margin:0;">{{ impact_msg }}</p>
+    </div>
+  {% endif %}
+
+  <div class="story-grid">
+    {% for s in stories %}
+    <article class="item-card" style="box-shadow:none; background: var(--paper);">
+      {% if s['is_sample'] %}
+        <span class="demo-tag" style="margin-bottom: var(--sp-2); display:inline-block;">Sample story (illustrative)</span>
+      {% endif %}
+      <h3 style="font-size: var(--fs-16); margin-bottom: 6px;">{{ s['title'] }}</h3>
+      <p class="small muted" style="margin:0;">{{ s['body'] }}</p>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- 4. Celebrations & Your Year -->
+{% if celebrations %}
+<section class="card" aria-labelledby="celebrations-heading">
+  <h2 id="celebrations-heading" style="display:inline-flex; align-items:center; gap:8px;">
+    <svg class="icon" style="color: var(--gold);" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-cake"/></svg>
+    Celebrations
+  </h2>
+
+  {% if celebrations.birthday_today %}
+    <div class="celebration-banner">
+      <svg class="icon" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-cake"/></svg>
+      <div><strong>Happy birthday, {{ current_user['name'].split()[0] }}.</strong> Wishing you calm days and good health ahead.</div>
+    </div>
+  {% endif %}
+
+  {% for ann in celebrations.anniversaries %}
+    <div class="celebration-banner">
+      <svg class="icon" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-heart"/></svg>
+      <div><strong>{{ ann.years }}-year donation anniversary today.</strong> Thank you for donating on {{ format_short_date(ann.date) }}.</div>
+    </div>
+  {% endfor %}
+
+  {% if not celebrations.birthday_today and not celebrations.anniversaries %}
+    <p class="small muted">
+      {% if celebrations.dob_display %}
+        We will share a birthday note on {{ celebrations.dob_display }} (kept private).
+      {% else %}
+        Add your optional date of birth on your profile to receive a private birthday note.
+      {% endif %}
+      Donation anniversaries appear here each year on the date of a verified donation.
+    </p>
+  {% endif %}
+
+  <h3 style="font-size: var(--fs-16); margin-top: var(--sp-4);">Your year ({{ celebrations.year }})</h3>
+  <div class="stats-trio">
+    <div class="stat-box">
+      <div class="stat-num">{{ celebrations.year_donations }}</div>
+      <div class="muted small">Donations in {{ celebrations.year }}</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num" style="font-size: var(--fs-20);">{{ celebrations.current_level }}</div>
+      <div class="muted small">Current level</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num">{{ celebrations.total_trees }}</div>
+      <div class="muted small">Trees pledged (demo)</div>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- 5. Thought for today -->
+<section class="card card-gold-tint" aria-labelledby="thought-heading">
+  <div style="display:flex; gap:var(--sp-3); align-items:flex-start;">
+    <svg class="icon icon-lg" style="color: var(--gold); margin-top:2px;" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-quote"/></svg>
+    <div>
+      <h2 id="thought-heading" style="font-size: var(--fs-16); margin-bottom:4px; color: var(--ink);">Thought for today</h2>
+      <p style="font-family: var(--font-display); font-style: italic; font-size: var(--fs-20); margin:0; color: var(--crimson-deep);">{{ thought }}</p>
+    </div>
+  </div>
+</section>
+
+<p class="muted small" style="text-align:center; margin-top: var(--sp-5);">{{ REWARDS_FOOTER_NOTE }}</p>
+{% endblock %}

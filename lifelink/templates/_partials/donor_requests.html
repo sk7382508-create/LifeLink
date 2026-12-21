@@ -1,0 +1,78 @@
+{% if active_reqs %}
+<section class="card card-tinted" style="margin-bottom: var(--sp-5);" aria-label="Requests for you">
+  <div class="section-head" style="margin-top:0;">
+    <h2 style="font-size: var(--fs-20);">Requests for you</h2>
+    <span class="chip urgency-critical">{{ active_reqs | length }} active</span>
+  </div>
+
+  {% for req in active_reqs %}
+  <article class="item-card" style="box-shadow:none;">
+    <div class="item-head">
+      <div class="item-chips">
+        {% if req.blood_group %}<span class="chip blood-chip">{{ req.blood_group }}</span>{% endif %}
+        <span class="chip {{ 'status-tag-active' if req.status == 'Matched' else 'status-tag-pending' }}">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-{{ 'check-circle' if req.status == 'Matched' else 'shield' }}"/></svg>
+          {{ req.status }}
+        </span>
+      </div>
+      <span class="muted small">{{ req.created_ago }}</span>
+    </div>
+
+    <div class="item-title">{{ req.org_name }}</div>
+    <div class="muted small">{{ req.org_type or 'Organization' }} · {{ req.org_area or '' }}</div>
+
+    <!-- Two-step Double Verification indicator -->
+    <div class="verify-steps" style="margin-top: var(--sp-2);">
+      <span class="verify-step done">
+        <span class="verify-dot">1</span> Active check
+      </span>
+      <span aria-hidden="true">›</span>
+      <span class="verify-step {{ 'done' if req.status == 'Matched' else 'current' }}">
+        <span class="verify-dot">2</span> Donor confirmation
+      </span>
+    </div>
+
+    {% if req.note %}
+      <p class="small" style="margin: 8px 0 0;">{{ req.note }}</p>
+    {% endif %}
+
+    {% if req.status == 'Matched' %}
+      <div class="item-meta" style="margin-top: var(--sp-2);">
+        <span>
+          <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-phone"/></svg>
+          <strong>{{ req.contact_phone }}</strong>
+        </span>
+        {% if req.org_address %}
+        <span>
+          <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-map-pin"/></svg>
+          {{ req.org_address }}
+        </span>
+        {% endif %}
+      </div>
+      <div class="item-actions">
+        <a class="btn btn-primary btn-sm" href="{{ url_for('open_dm', other_user_id=req.org_id) }}">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-chat"/></svg>
+          Message in app
+        </a>
+        <a class="btn btn-secondary btn-sm" href="{{ url_for('request_answer_page', req_id=req.id) }}">View match</a>
+        <form method="post" action="{{ url_for('cancel_match', req_id=req.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-danger-outline btn-sm">Cancel match</button>
+        </form>
+      </div>
+    {% else %}
+      <div class="item-actions">
+        <a class="btn btn-primary btn-sm" href="{{ url_for('request_answer_page', req_id=req.id) }}">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-shield"/></svg>
+          {{ 'Continue safety check' if req.status == 'Answering' else 'Answer safety questions' }}
+        </a>
+        <form method="post" action="{{ url_for('decline_request', req_id=req.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-secondary btn-sm">Decline</button>
+        </form>
+      </div>
+    {% endif %}
+  </article>
+  {% endfor %}
+</section>
+{% endif %}

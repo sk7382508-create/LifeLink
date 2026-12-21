@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Get started · {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <h1 style="margin-bottom: var(--sp-2);">Join {{ APP_NAME }}</h1>
+  <p class="muted">Choose the account type that fits how you want to help.</p>
+
+  <div class="choice-grid">
+    <a class="choice-card" href="{{ url_for('register_donor') }}">
+      <span class="choice-icon">
+        <svg class="icon icon-lg" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-heart"/></svg>
+      </span>
+      <h2>Register as a donor</h2>
+      <p class="muted small" style="margin:0;">Keep your eligibility status current, see matching needs first, and confirm when you are truly ready.</p>
+      <span class="small" style="color:var(--crimson-deep); font-weight:600; display:inline-flex; align-items:center; gap:6px; margin-top:auto;">
+        Continue as donor
+        <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-arrow-right"/></svg>
+      </span>
+    </a>
+
+    <a class="choice-card" href="{{ url_for('register_org') }}">
+      <span class="choice-icon">
+        <svg class="icon icon-lg" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-building"/></svg>
+      </span>
+      <h2>Register as an organization</h2>
+      <p class="muted small" style="margin:0;">Post blood announcements for hospitals, blood banks, NGOs, or camps, and request Active donors directly.</p>
+      <span class="small" style="color:var(--crimson-deep); font-weight:600; display:inline-flex; align-items:center; gap:6px; margin-top:auto;">
+        Continue as organization
+        <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-arrow-right"/></svg>
+      </span>
+    </a>
+  </div>
+
+  <p class="small muted">Already have an account? <a href="{{ url_for('login') }}" style="font-weight:600;">Log in</a></p>
+</div>
+{% endblock %}

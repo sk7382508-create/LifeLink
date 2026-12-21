@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Log in · {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container-narrow" style="margin: var(--sp-5) auto;">
+  <div class="card">
+    <h1>Log in to {{ APP_NAME }}</h1>
+    <p class="muted small">Enter your registered phone number or email address.</p>
+
+    {% if error %}
+      <div class="alert alert-error" role="alert">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-alert"/></svg>
+        <span>{{ error }}</span>
+      </div>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('login') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field">
+        <label for="identifier">Phone number or email</label>
+        <input id="identifier" name="identifier" type="text" required autocomplete="username" placeholder="e.g. 9840010001">
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" required autocomplete="current-password">
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Log in</button>
+    </form>
+
+    <p class="small muted" style="margin-top: var(--sp-4); margin-bottom:0;">
+      New here? <a href="{{ url_for('register_choice') }}" style="font-weight:600;">Create an account</a>
+    </p>
+
+    {% if DEBUG_MODE %}
+    <div class="demo-box">
+      <p class="small muted" style="margin-bottom: var(--sp-2);"><strong>Demo quick login</strong> (shown only when <code>DEBUG=1</code>)</p>
+      <div class="demo-btns">
+        <form method="post" action="{{ url_for('demo_login', role='donor') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-secondary btn-block">Log in as demo donor</button>
+        </form>
+        <form method="post" action="{{ url_for('demo_login', role='org') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-slate btn-block">Log in as demo organization</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Donor registration · {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container-narrow" style="margin: var(--sp-4) auto;">
+  <div class="card">
+    <h1>Register as a donor</h1>
+    <p class="muted small">We use your last donation date and health notes to calculate whether you are ready to donate today. Final eligibility is always confirmed by the hospital.</p>
+
+    {% if errors %}
+      <div class="alert alert-error" role="alert">
+        <div>
+          {% for err in errors %}
+            <div>{{ err }}</div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('register_donor') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-grid-2">
+        <div class="field">
+          <label for="name">Full name</label>
+          <input id="name" name="name" type="text" required value="{{ form.get('name', '') }}" placeholder="e.g. Karthik Subramanian">
+        </div>
+        <div class="field">
+          <label for="blood_group">Blood group</label>
+          <select id="blood_group" name="blood_group" required>
+            <option value="">Select blood group</option>
+            {% for bg in BLOOD_GROUPS %}
+              <option value="{{ bg }}" {{ 'selected' if form.get('blood_group') == bg else '' }}>{{ bg }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Medical conditions (check any that apply)</label>
+        <div class="check-grid">
+          {% for key, rule in CONDITION_RULES.items() %}
+            <label class="check-option">
+              <input type="checkbox" name="conditions" value="{{ key }}"
+                     {{ 'checked' if key in selected_conditions else '' }}>
+              <span>{{ rule['label'] }}</span>
+            </label>
+          {% endfor %}
+          <label class="check-option">
+            <input type="checkbox" id="cond-none" value="none">
+            <span>None of these</span>
+          </label>
+        </div>
+        <input type="text" name="other_condition" value="{{ form.get('other_condition', '') }}"
+               placeholder="Other health note (optional)" style="margin-top: var(--sp-2);" aria-label="Other medical condition">
+      </div>
+
+      <div class="form-grid-2">
+        <div class="field">
+          <label for="last_donation">Last time you donated blood</label>
+          <input id="last_donation" name="last_donation" type="date" value="{{ form.get('last_donation', '') }}">
+          <label class="check-option" style="margin-top: var(--sp-2);">
+            <input type="checkbox" id="never_donated" name="never_donated" value="1"
+                   {{ 'checked' if form.get('never_donated') == '1' else '' }}>
+            <span>I have never donated</span>
+          </label>
+        </div>
+        <div class="field">
+          <label for="dob">Date of birth <span class="muted" style="font-weight:400;">(optional)</span></label>
+          <input id="dob" name="dob" type="date" value="{{ form.get('dob', '') }}">
+          <p class="field-hint">Kept private and used only for birthday wishes.</p>
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="field">
+          <label for="city">City</label>
+          <input id="city" name="city" type="text" required value="{{ form.get('city', 'Coimbatore') }}">
+        </div>
+        <div class="field">
+          <label for="area">Area / neighbourhood</label>
+          <input id="area" name="area" type="text" required value="{{ form.get('area', '') }}" placeholder="e.g. RS Puram">
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="field">
+          <label for="phone">Phone number</label>
+          <input id="phone" name="phone" type="tel" required value="{{ form.get('phone', '') }}" placeholder="10-digit mobile number">
+          <p class="field-hint">Hidden until you accept a match.</p>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" required minlength="6" placeholder="At least 6 characters">
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Create donor account</button>
+    </form>
+
+    <p class="small muted" style="margin-top: var(--sp-4); margin-bottom:0;">
+      Already registered? <a href="{{ url_for('login') }}">Log in</a> ·
+      <a href="{{ url_for('register_choice') }}">Change account type</a>
+    </p>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const never = document.getElementById("never_donated");
+    const last = document.getElementById("last_donation");
+    const noneBox = document.getElementById("cond-none");
+    const condBoxes = document.querySelectorAll("input[name='conditions']");
+
+    function syncNever() {
+      last.disabled = never.checked;
+      if (never.checked) last.value = "";
+    }
+    if (never && last) {
+      never.addEventListener("change", syncNever);
+      syncNever();
+    }
+    if (noneBox) {
+      noneBox.addEventListener("change", function () {
+        if (noneBox.checked) condBoxes.forEach(b => { b.checked = false; });
+      });
+      condBoxes.forEach(b => b.addEventListener("change", function () {
+        if (b.checked) noneBox.checked = false;
+      }));
+    }
+  });
+</script>
+{% endblock %}

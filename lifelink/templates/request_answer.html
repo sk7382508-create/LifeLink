@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}Double Verification · {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container-narrow" style="margin: var(--sp-4) auto;">
+  <a href="{{ url_for('donor_home') }}" class="small muted" style="display:inline-flex; align-items:center; gap:6px; margin-bottom: var(--sp-3);">
+    &larr; Back to donor home
+  </a>
+
+  <div class="card">
+    <div class="item-head">
+      <div class="item-chips">
+        {% if req['needed_blood_group'] %}<span class="chip blood-chip">{{ req['needed_blood_group'] }}</span>{% endif %}
+        <span class="chip {{ 'status-tag-active' if req['status'] in ('Matched', 'Donated') else ('status-tag-pending' if req['status'] in ('Sent', 'Answering') else 'status-tag-inactive') }}">
+          {{ req['status'] }}
+        </span>
+      </div>
+      {% if req['status'] in ('Sent', 'Answering') and question_source %}
+        <span class="demo-tag">{{ 'AI-worded check' if question_source.startswith('ai_') else 'Standard safety check' }}</span>
+      {% endif %}
+    </div>
+
+    <h1>{{ req['org_name'] }}</h1>
+    <p class="muted small">{{ req['org_type'] or 'Organization' }} · {{ req['org_area'] or '' }}{% if req['ann_place'] %} · {{ req['ann_place'] }}{% endif %}</p>
+
+    <div class="verify-steps" style="margin: var(--sp-3) 0 var(--sp-4);">
+      <span class="verify-step done">
+        <span class="verify-dot">1</span> Active check
+      </span>
+      <span aria-hidden="true">›</span>
+      <span class="verify-step {{ 'done' if req['status'] in ('Matched', 'Donated') or cleared else 'current' }}">
+        <span class="verify-dot">2</span> Donor confirmation
+      </span>
+    </div>
+
+    {% if req['status'] == 'Matched' %}
+      <div class="card card-active-tint" style="box-shadow:none; margin-bottom: var(--sp-4);">
+        <h2 style="font-size: var(--fs-20); color: var(--active);">You are matched</h2>
+        <p class="small">Your profile is temporarily set to <strong>Not active: donation pending</strong> so no other requests interrupt you. Contact the organization directly below.</p>
+        <dl class="profile-kv">
+          <dt>Phone</dt>
+          <dd><strong>{{ contact_phone }}</strong></dd>
+          {% if req['org_address'] %}
+          <dt>Address</dt>
+          <dd>{{ req['org_address'] }}</dd>
+          {% endif %}
+        </dl>
+        <div style="display:flex; gap:var(--sp-2); flex-wrap:wrap; margin-top: var(--sp-3);">
+          <a class="btn btn-primary" href="{{ url_for('open_dm', other_user_id=req['org_id']) }}">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-chat"/></svg>
+            Message in app
+          </a>
+          <form method="post" action="{{ url_for('cancel_match', req_id=req['id']) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-danger-outline">Cancel match</button>
+          </form>
+        </div>
+      </div>
+
+    {% elif req['status'] == 'Donated' %}
+      <div class="card card-gold-tint" style="box-shadow:none;">
+        <h2 style="font-size: var(--fs-20);">Verified donation completed</h2>
+        <p class="small">Thank you for donating. Your Green Legacy demo tree certificate and any milestone appreciation are ready on the Rewards page.</p>
+        <a class="btn btn-primary" href="{{ url_for('rewards') }}">View Rewards</a>
+      </div>
+
+    {% elif req['status'] == 'Unavailable' %}
+      <div class="alert alert-info">
+        <svg class="icon" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-heart"/></svg>
+        <div>
+          <strong>Thank you for being honest. You're not able to donate right now.</strong>
+          <p class="small" style="margin:4px 0 0;">This request has been closed politely. The organization sees only that you are unavailable—your individual answers are never shared.</p>
+        </div>
+      </div>
+      <a class="btn btn-secondary" href="{{ url_for('donor_home') }}">Return home</a>
+
+    {% elif req['status'] == 'Declined' %}
+      <div class="alert alert-info">
+        <span>This request has been declined or cancelled.</span>
+      </div>
+      <a class="btn btn-secondary" href="{{ url_for('donor_home') }}">Return home</a>
+
+    {% elif cleared %}
+      {% set is_self_offer = (req['note'] or '').startswith('Donor offered') %}
+      <div class="card card-active-tint" style="box-shadow:none; margin-bottom: var(--sp-4);">
+        <h2 style="font-size: var(--fs-20); color: var(--active);">All safety checks are clear</h2>
+        <p class="small" style="margin-bottom: var(--sp-3);">
+          {% if is_self_offer %}
+            Tap <strong>Accept &amp; message hospital</strong> to confirm this match and send your note directly to {{ req['org_name'] }}. Both sides will see each other's phone number and chat in app. Your status will switch to <em>Not active: donation pending</em> until the donation is completed or released.
+          {% else %}
+            If you tap <strong>Accept</strong>, this request becomes a confirmed match. Both sides will see each other's phone number and a <strong>Message in app</strong> button. Your status will change to <em>Not active: donation pending</em> until the donation is marked complete or released.
+          {% endif %}
+        </p>
+        <form method="post" action="{{ url_for('accept_request', req_id=req['id']) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="field" style="margin-bottom: var(--sp-3);">
+            <label for="donor_message">Message to {{ req['org_name'] }} <span class="muted" style="font-weight:400;">({{ 'optional note' if not is_self_offer else 'sent straight to their inbox' }})</span></label>
+            <textarea id="donor_message" name="donor_message" rows="2" placeholder="I passed the safety check and I can come in to donate today.">{{ 'I passed the safety check and I can donate ' ~ (req['needed_blood_group'] or '') ~ ' blood.' if is_self_offer else '' }}</textarea>
+          </div>
+          <div style="display:flex; gap:var(--sp-2); flex-wrap:wrap;">
+            <button type="submit" class="btn btn-primary">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-check-circle"/></svg>
+              {{ 'Accept & message hospital' if is_self_offer else 'Accept match' }}
+            </button>
+            <button type="submit" formaction="{{ url_for('decline_request', req_id=req['id']) }}" formnovalidate class="btn btn-secondary">Decline</button>
+          </div>
+        </form>
+      </div>
+
+    {% else %}
+      <p class="small muted">Please answer these quick yes/no questions honestly. Pass or fail is checked by fixed safety rules, never by AI. Your individual answers are private and never shown to the organization.</p>
+
+      <form method="post" action="{{ url_for('submit_safety_answers', req_id=req['id']) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        {% for q in questions %}
+        <div class="question-card">
+          <div class="question-text">{{ loop.index }}. {{ q['question'] }}</div>
+          {% if q.get('helper') %}
+            <div class="muted small">{{ q['helper'] }}</div>
+          {% endif %}
+          <div class="yn-group">
+            <label class="yn-option">
+              <input type="radio" name="q_{{ q['key'] }}" value="yes" required>
+              <span>Yes</span>
+            </label>
+            <label class="yn-option">
+              <input type="radio" name="q_{{ q['key'] }}" value="no" required>
+              <span>No</span>
+            </label>
+          </div>
+        </div>
+        {% endfor %}
+
+        <div style="display:flex; gap:var(--sp-2); flex-wrap:wrap; margin-top: var(--sp-4);">
+          <button type="submit" class="btn btn-primary">Submit safety check</button>
+          <button type="submit" formaction="{{ url_for('decline_request', req_id=req['id']) }}" formnovalidate class="btn btn-secondary">Decline request</button>
+        </div>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

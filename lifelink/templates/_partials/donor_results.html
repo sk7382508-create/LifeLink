@@ -1,0 +1,66 @@
+{% if donors %}
+  <p class="muted small" style="margin-bottom: var(--sp-3);">
+    Showing {{ donors | length }} compatible donor{{ 's' if donors | length != 1 else '' }} for <strong>{{ search_group }}</strong>. Phone numbers stay hidden until a donor accepts.
+  </p>
+
+  {% for d in donors %}
+  <article class="item-card {{ 'card-muted' if not d.status.active else '' }}">
+    <div class="item-head">
+      <div class="item-chips">
+        <span class="chip {{ 'blood-chip' if d.exact_group else 'blood-chip-soft' }}">{{ d.blood_group }}</span>
+        <span class="chip {{ 'status-tag-active' if d.status.active else ('status-tag-pending' if d.status.code == 'pending_match' else 'status-tag-inactive') }}">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-{{ 'check-circle' if d.status.active else 'pause' }}"/></svg>
+          {{ d.status.short_tag }}
+        </span>
+      </div>
+      {% if d.same_area %}
+        <span class="demo-tag">Same area</span>
+      {% endif %}
+    </div>
+
+    <div class="item-title">{{ d.first_name }}</div>
+    <div class="item-meta">
+      <span>
+        <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-map-pin"/></svg>
+        {{ d.area }}, {{ d.city }}
+      </span>
+      {% if not d.status.active and d.status.ready_again_display %}
+      <span>
+        <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-clock"/></svg>
+        Ready: {{ d.status.ready_again_display }}
+      </span>
+      {% endif %}
+    </div>
+
+    <div class="verify-steps" style="margin-top: var(--sp-2);">
+      <span class="verify-step {{ 'done' if d.status.active else '' }}">
+        <span class="verify-dot">1</span> Active check
+      </span>
+      <span aria-hidden="true">›</span>
+      <span class="verify-step">
+        <span class="verify-dot">2</span> Donor confirmation
+      </span>
+    </div>
+
+    <div class="item-actions">
+      {% if d.status.active %}
+      <form method="post" action="{{ url_for('send_donor_request') }}" style="margin:0;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="donor_id" value="{{ d.id }}">
+        <input type="hidden" name="blood_group" value="{{ search_group }}">
+        <button type="submit" class="btn btn-primary btn-sm">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-send"/></svg>
+          Send request
+        </button>
+      </form>
+      {% else %}
+        <button type="button" class="btn btn-secondary btn-sm" disabled>Unavailable</button>
+      {% endif %}
+    </div>
+  </article>
+  {% endfor %}
+{% else %}
+  <div class="empty-state">
+    <p style="margin:0;">No active donors match yet. Try nearby areas or turn on "Show not active too".</p>
+  </div>
+{% endif %}

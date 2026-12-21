@@ -1,0 +1,123 @@
+<div class="section-head">
+  <h2>Matching your blood group</h2>
+  <span class="muted small">{{ matching_feed | length }} open</span>
+</div>
+
+{% if matching_feed %}
+  {% for post in matching_feed %}
+  <article class="item-card">
+    <div class="item-head">
+      <div class="item-chips">
+        <span class="chip blood-chip">{{ post.blood_group }}</span>
+        <span class="chip urgency-{{ post.urgency | lower }}">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-{{ 'alert' if post.urgency == 'Critical' else ('clock' if post.urgency == 'Urgent' else 'calendar') }}"/></svg>
+          {{ post.urgency }}
+        </span>
+        {% if post.match_tier == 'exact' %}
+          <span class="chip status-tag-active">Exact match</span>
+        {% else %}
+          <span class="chip blood-chip-soft">Compatible</span>
+        {% endif %}
+      </div>
+      <span class="muted small">{{ post.posted_ago }}</span>
+    </div>
+
+    <div class="item-title">{{ post.units }} unit{{ 's' if post.units != 1 else '' }} needed at {{ post.place }}</div>
+    <div class="muted small">{{ post.org_name }}{% if post.org_type %} · {{ post.org_type }}{% endif %}</div>
+
+    <div class="item-meta">
+      <span>
+        <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-map-pin"/></svg>
+        {{ post.area }}, {{ post.city }}
+      </span>
+      {% if post.needed_by_display %}
+      <span>
+        <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-calendar"/></svg>
+        By {{ post.needed_by_display }}
+      </span>
+      {% endif %}
+    </div>
+
+    {% if post.note %}
+      <p class="small" style="margin: 6px 0 0;">{{ post.note }}</p>
+    {% endif %}
+
+    <div class="item-actions">
+      {% if status and status.active %}
+      <form method="post" action="{{ url_for('offer_to_donate', ann_id=post.id) }}" style="margin:0;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-primary btn-sm">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-heart"/></svg>
+          I can donate
+        </button>
+      </form>
+      {% elif status %}
+      <button type="button" class="btn btn-secondary btn-sm" disabled title="{{ status.reason }}">
+        {{ status.short_tag }}
+      </button>
+      {% endif %}
+      <button type="button" class="btn btn-secondary btn-sm"
+              data-share-ann-id="{{ post.id }}"
+              data-share-label="{{ post.blood_group }} · {{ post.units }} unit{{ 's' if post.units != 1 else '' }} · {{ post.place }}">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-share"/></svg>
+        Share to community
+      </button>
+    </div>
+  </article>
+  {% endfor %}
+{% else %}
+  <div class="empty-state">
+    <p style="margin:0;">No open needs match your blood group right now.</p>
+  </div>
+{% endif %}
+
+<div class="section-head">
+  <h2>Other recent needs</h2>
+  <span class="muted small">{{ other_feed | length }} open</span>
+</div>
+
+{% if other_feed %}
+  {% for post in other_feed %}
+  <article class="item-card">
+    <div class="item-head">
+      <div class="item-chips">
+        <span class="chip blood-chip-soft">{{ post.blood_group }}</span>
+        <span class="chip urgency-{{ post.urgency | lower }}">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-{{ 'alert' if post.urgency == 'Critical' else ('clock' if post.urgency == 'Urgent' else 'calendar') }}"/></svg>
+          {{ post.urgency }}
+        </span>
+      </div>
+      <span class="muted small">{{ post.posted_ago }}</span>
+    </div>
+
+    <div class="item-title">{{ post.units }} unit{{ 's' if post.units != 1 else '' }} needed at {{ post.place }}</div>
+    <div class="muted small">{{ post.org_name }}</div>
+
+    <div class="item-meta">
+      <span>
+        <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-map-pin"/></svg>
+        {{ post.area }}, {{ post.city }}
+      </span>
+      {% if post.needed_by_display %}
+      <span>
+        <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-calendar"/></svg>
+        By {{ post.needed_by_display }}
+      </span>
+      {% endif %}
+    </div>
+
+    <div class="item-actions">
+      <button type="button" class="btn btn-secondary btn-sm"
+              data-share-ann-id="{{ post.id }}"
+              data-share-label="{{ post.blood_group }} · {{ post.units }} unit{{ 's' if post.units != 1 else '' }} · {{ post.place }}">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-share"/></svg>
+        Share to community
+      </button>
+    </div>
+  </article>
+  {% endfor %}
+{% else %}
+  <div class="empty-state">
+    <p style="margin:0;">No other recent blood needs posted yet.</p>
+  </div>
+{% endif %}

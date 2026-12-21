@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Organization registration · {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container-narrow" style="margin: var(--sp-4) auto;">
+  <div class="card">
+    <h1>Register an organization</h1>
+    <p class="muted small">Complete these details so donors know who is requesting blood. Organization verification is planned for a future release.</p>
+
+    {% if errors %}
+      <div class="alert alert-error" role="alert">
+        <div>
+          {% for err in errors %}
+            <div>{{ err }}</div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('register_org') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-grid-2">
+        <div class="field">
+          <label for="name">Organization name</label>
+          <input id="name" name="name" type="text" required value="{{ form.get('name', '') }}" placeholder="e.g. Noyyal Valley General Hospital">
+        </div>
+        <div class="field">
+          <label for="org_type">Type</label>
+          <select id="org_type" name="org_type" required>
+            <option value="">Choose type</option>
+            {% for t in ORG_TYPES %}
+              <option value="{{ t }}" {{ 'selected' if form.get('org_type') == t else '' }}>{{ t }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="licence_no">Registration or licence number</label>
+        <input id="licence_no" name="licence_no" type="text" required value="{{ form.get('licence_no', '') }}" placeholder="Official registration / licence ID">
+      </div>
+
+      <div class="field">
+        <label for="address">Full address</label>
+        <input id="address" name="address" type="text" required value="{{ form.get('address', '') }}" placeholder="Street address and landmark">
+      </div>
+
+      <div class="form-grid-2">
+        <div class="field">
+          <label for="area">Area</label>
+          <input id="area" name="area" type="text" required value="{{ form.get('area', '') }}" placeholder="e.g. RS Puram">
+        </div>
+        <div class="field">
+          <label for="city">City</label>
+          <input id="city" name="city" type="text" required value="{{ form.get('city', 'Coimbatore') }}">
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="field">
+          <label for="pincode">Pincode</label>
+          <input id="pincode" name="pincode" type="text" required value="{{ form.get('pincode', '') }}" placeholder="e.g. 641002">
+        </div>
+        <div class="field">
+          <label for="hours">Operating hours <span class="muted" style="font-weight:400;">(optional)</span></label>
+          <input id="hours" name="hours" type="text" value="{{ form.get('hours', '') }}" placeholder="e.g. Open 24 hours">
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="field">
+          <label for="contact_person">Contact person name</label>
+          <input id="contact_person" name="contact_person" type="text" required value="{{ form.get('contact_person', '') }}">
+        </div>
+        <div class="field">
+          <label for="designation">Designation</label>
+          <input id="designation" name="designation" type="text" required value="{{ form.get('designation', '') }}" placeholder="e.g. Blood Bank Officer">
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="field">
+          <label for="phone">Contact phone (login ID)</label>
+          <input id="phone" name="phone" type="tel" required value="{{ form.get('phone', '') }}">
+        </div>
+        <div class="field">
+          <label for="emergency_phone">Emergency (24x7) phone</label>
+          <input id="emergency_phone" name="emergency_phone" type="tel" required value="{{ form.get('emergency_phone', '') }}">
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" required value="{{ form.get('email', '') }}">
+        </div>
+        <div class="field">
+          <label for="website">Website <span class="muted" style="font-weight:400;">(optional)</span></label>
+          <input id="website" name="website" type="url" value="{{ form.get('website', '') }}" placeholder="https://...">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="about">About us</label>
+        <textarea id="about" name="about" placeholder="A short description of your hospital, blood bank, NGO, or camp team.">{{ form.get('about', '') }}</textarea>
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" required minlength="6" placeholder="At least 6 characters">
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Create organization account</button>
+    </form>
+
+    <p class="small muted" style="margin-top: var(--sp-4); margin-bottom:0;">
+      Already registered? <a href="{{ url_for('login') }}">Log in</a> ·
+      <a href="{{ url_for('register_choice') }}">Change account type</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

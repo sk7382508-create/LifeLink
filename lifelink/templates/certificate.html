@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{{ cert['title'] }} · {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<div class="no-print" style="display:flex; align-items:center; justify-content:space-between; gap:var(--sp-2); margin-bottom: var(--sp-3); flex-wrap:wrap;">
+  <a href="{{ url_for('rewards') }}" class="small muted">&larr; Back to Rewards</a>
+  <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">
+    <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-printer"/></svg>
+    Print / Save PDF
+  </button>
+</div>
+
+<article class="certificate-frame">
+  <div class="certificate-inner">
+    <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom: var(--sp-4);">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="var(--crimson)" aria-hidden="true">
+        <path d="M12 2.4c-.3 0-.6.15-.8.4C8.9 5.8 5 10.6 5 14.3 5 18.5 8.1 21.6 12 21.6s7-3.1 7-7.3c0-3.7-3.9-8.5-6.2-11.5-.2-.25-.5-.4-.8-.4z"/>
+      </svg>
+      <span style="font-family: var(--font-display); font-weight:700; font-size: var(--fs-20); color: var(--crimson-deep);">{{ APP_NAME }}</span>
+      {% if cert['is_demo'] %}
+        <span class="demo-tag">Demo certificate</span>
+      {% endif %}
+    </div>
+
+    {% if cert['cert_type'] == 'tree' %}
+      <svg class="icon" style="width:40px; height:40px; color: var(--active); margin-bottom: var(--sp-2);" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-tree"/></svg>
+      <h1 style="font-size: var(--fs-32);">Green Legacy Pledge</h1>
+      <p class="muted">This demo certificate honours</p>
+      <p style="font-family: var(--font-display); font-size: var(--fs-24); color: var(--ink); font-weight:700; margin: var(--sp-2) 0 var(--sp-4);">{{ data.donor_name }}</p>
+      <p>For a verified blood donation on <strong>{{ format_short_date(data.donation_date) }}</strong>, a tree is pledged in your honour:</p>
+      <dl class="profile-kv" style="max-width:440px; margin: var(--sp-4) auto; text-align:left; background: var(--paper); padding: var(--sp-4); border-radius:10px; border:1px solid var(--line);">
+        <dt>Species</dt>
+        <dd>{{ data.species }}</dd>
+        <dt>Plantation site</dt>
+        <dd>{{ data.location }}</dd>
+        <dt>Blood group</dt>
+        <dd>{{ data.blood_group }}</dd>
+        <dt>Issued on</dt>
+        <dd>{{ format_short_date(cert['issued_at']) }}</dd>
+      </dl>
+      <p class="muted small" style="margin-bottom:0;">Demo record only. No real tree has been planted yet; a real plantation partner is planned as future scope.</p>
+    {% else %}
+      <svg class="icon" style="width:44px; height:44px; color: var(--gold); margin-bottom: var(--sp-2);" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-award"/></svg>
+      <h1 style="font-size: var(--fs-32);">{{ data.level }} Milestone Certificate</h1>
+      <p class="muted">Presented with sincere appreciation to</p>
+      <p style="font-family: var(--font-display); font-size: var(--fs-24); color: var(--ink); font-weight:700; margin: var(--sp-2) 0 var(--sp-4);">{{ data.donor_name }}</p>
+      <p>{{ data.summary }}</p>
+      <dl class="profile-kv" style="max-width:360px; margin: var(--sp-4) auto; text-align:left; background: var(--paper); padding: var(--sp-4); border-radius:10px; border:1px solid var(--line);">
+        <dt>Milestone level</dt>
+        <dd>{{ data.level }}</dd>
+        <dt>Verified donations</dt>
+        <dd>{{ data.donation_count }}</dd>
+        <dt>Issued on</dt>
+        <dd>{{ format_short_date(cert['issued_at']) }}</dd>
+      </dl>
+    {% endif %}
+
+    <p class="muted small" style="margin-top: var(--sp-5); border-top: 1px solid var(--line); padding-top: var(--sp-3); margin-bottom:0;">
+      {{ APP_NAME }} · {{ TEAM_CREDIT }}<br>{{ REWARDS_FOOTER_NOTE }}
+    </p>
+  </div>
+</article>
+{% endblock %}

@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}Organization home · {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<div style="display:flex; align-items:flex-end; justify-content:space-between; gap:var(--sp-3); margin-bottom: var(--sp-4); flex-wrap:wrap;">
+  <div>
+    <h1 style="margin:0;">{{ org['name'] if org else current_user['name'] }}</h1>
+    <p class="muted small" style="margin:2px 0 0;">
+      {{ org['org_type'] if org else 'Organization' }} · {{ current_user['area'] }}, {{ current_user['city'] }}
+    </p>
+  </div>
+  <span class="live-indicator"><span class="live-dot"></span> Live updates</span>
+</div>
+
+<div class="two-col two-col-org">
+  <!-- Left column: Draft announcement + Own posts + Requests/Matches -->
+  <div>
+    <section class="card">
+      <h2 style="font-size: var(--fs-20);">Draft blood announcement</h2>
+      <p class="muted small">Published posts appear on the donor feed immediately, ordered by blood compatibility.</p>
+
+      <form method="post" action="{{ url_for('create_announcement') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="draft-blood-group">Blood group needed</label>
+            <select id="draft-blood-group" name="blood_group" required>
+              {% for bg in BLOOD_GROUPS %}
+                <option value="{{ bg }}" {{ 'selected' if search_group == bg else '' }}>{{ bg }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="units">Units</label>
+            <input id="units" name="units" type="number" min="1" max="20" value="1" required>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="urgency">Urgency</label>
+            <select id="urgency" name="urgency" required>
+              {% for u in URGENCY_LEVELS %}
+                <option value="{{ u }}" {{ 'selected' if u == 'Urgent' else '' }}>{{ u }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="needed_by">Needed by</label>
+            <input id="needed_by" name="needed_by" type="datetime-local">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="place">Hospital or place</label>
+          <input id="place" name="place" type="text" required value="{{ org['name'] if org else current_user['name'] }}">
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="area">Area</label>
+            <input id="area" name="area" type="text" required value="{{ current_user['area'] }}">
+          </div>
+          <div class="field">
+            <label for="city">City</label>
+            <input id="city" name="city" type="text" required value="{{ current_user['city'] }}">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="contact_phone">Contact phone</label>
+          <input id="contact_phone" name="contact_phone" type="tel" required value="{{ org['emergency_phone'] if org else current_user['phone'] }}">
+        </div>
+
+        <div class="field">
+          <label for="note">Note</label>
+          <textarea id="note" name="note" placeholder="Ward number, preparation details, or anything helpful for donors."></textarea>
+        </div>
+
+        <label class="check-option" style="margin-bottom: var(--sp-3);">
+          <input type="checkbox" name="share_to_community" value="1">
+          <span>Also share this announcement in the {{ current_user['city'] }} community room</span>
+        </label>
+
+        <button type="submit" class="btn btn-primary btn-block">Publish announcement</button>
+      </form>
+    </section>
+
+    <div class="section-head">
+      <h2>Sent requests &amp; matches</h2>
+    </div>
+    <div id="org-requests-live">
+      {% include "_partials/org_requests.html" %}
+    </div>
+
+    <div class="section-head">
+      <h2>Your published posts</h2>
+      <span class="muted small">{{ my_posts | length }}</span>
+    </div>
+    {% if my_posts %}
+      {% for p in my_posts %}
+      <article class="item-card {{ 'card-muted' if p['status'] == 'Closed' else '' }}">
+        <div class="item-head">
+          <div class="item-chips">
+            <span class="chip {{ 'blood-chip' if p['status'] == 'Open' else 'blood-chip-soft' }}">{{ p['blood_group'] }}</span>
+            <span class="chip urgency-{{ p['urgency'] | lower }}">{{ p['urgency'] }}</span>
+            <span class="demo-tag">{{ p['status'] }}</span>
+          </div>
+          <span class="muted small">{{ time_ago(p['created_at']) }}</span>
+        </div>
+        <div class="item-title">{{ p['units'] }} unit{{ 's' if p['units'] != 1 else '' }} · {{ p['place'] }}</div>
+        <div class="muted small">{{ p['area'] }}, {{ p['city'] }}</div>
+        <div class="item-actions">
+          <form method="post" action="{{ url_for('send_message') }}" style="margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="room" value="{{ city_room }}">
+            <input type="hidden" name="shared_announcement_id" value="{{ p['id'] }}">
+            <input type="hidden" name="body" value="Sharing our {{ p['urgency'] | lower }} {{ p['blood_group'] }} need.">
+            <button type="submit" class="btn btn-secondary btn-sm">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#i-share"/></svg>
+              Share to community
+            </button>
+          </form>
+          {% if p['status'] == 'Open' %}
+          <form method="post" action="{{ url_for('close_announcement', ann_id=p['id']) }}" style="margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-ghost btn-sm">Close</button>
+          </form>
+          {% endif %}
+        </div>
+      </article>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state">
+        <p style="margin:0;">Publish your first blood announcement above to reach matching donors.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Right column: Donor search -->
+  <aside>
+    <div class="card">
+      <h2 style="font-size: var(--fs-20);">Search available donors</h2>
+      <p class="muted small">Shows Active compatible donors. Exact blood group and same area appear first.</p>
+
+      <div class="field" style="margin-bottom: var(--sp-2);">
+        <label for="search-blood-group">Blood group needed</label>
+        <select id="search-blood-group">
+          {% for bg in BLOOD_GROUPS %}
+            <option value="{{ bg }}" {{ 'selected' if search_group == bg else '' }}>{{ bg }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <label class="switch-row" style="margin-bottom: var(--sp-3); cursor:pointer;">
+        <span class="small" style="font-weight:600;">Show not active too</span>
+        <input id="show-inactive-toggle" type="checkbox" {{ 'checked' if show_inactive else '' }}>
+      </label>
+
+      <div id="donor-search-results">
+        {% include "_partials/donor_results.html" %}
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/org_home.js') }}" defer></script>
+{% endblock %}

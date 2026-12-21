@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ APP_NAME }}{% endblock %}
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block main_class %}{% endblock %}
+{% block container_class %}{% endblock %}
+
+{% block content %}
+<div class="splash-screen" data-splash-target="{{ url_for('register_choice') }}" role="button" tabindex="0" aria-label="Enter {{ APP_NAME }}">
+  <div class="splash-lockup">
+    <!-- Crimson liquid-fill blood drop logo -->
+    <svg class="splash-drop" viewBox="0 0 100 128" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <clipPath id="drop-clip">
+          <path d="M50 8C50 8 10 56 10 84C10 106.1 27.9 124 50 124C72.1 124 90 106.1 90 84C90 56 50 8 50 8Z"/>
+        </clipPath>
+      </defs>
+      <path d="M50 8C50 8 10 56 10 84C10 106.1 27.9 124 50 124C72.1 124 90 106.1 90 84C90 56 50 8 50 8Z"
+            fill="#FCEBEC" stroke="#A41214" stroke-width="3"/>
+      <g clip-path="url(#drop-clip)">
+        <rect class="splash-liquid" x="0" y="0" width="100" height="128" fill="#A41214"/>
+      </g>
+    </svg>
+
+    <div class="splash-wordmark">{{ APP_NAME }}</div>
+    <p class="splash-tagline">The right donor at the right time</p>
+  </div>
+  <span class="splash-hint">Tap anywhere to continue</span>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/splash.js') }}" defer></script>
+{% endblock %}
